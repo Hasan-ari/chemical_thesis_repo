@@ -40,7 +40,11 @@ convention = "google"
 [tool.pytest.ini_options]
 # archive/ has old tests that import a removed module, so we name the test
 # folders. Each work stream keeps its tests in <work_stream>/tests/.
-testpaths = ["tests", "conditional_input_optimization/tests"]
+testpaths = [
+    "tests",
+    "conditional_input_optimization/tests",
+    "h2_visualizations/tests",
+]
 # The repository root must be on sys.path to import the work stream packages.
 pythonpath = ["."]
 

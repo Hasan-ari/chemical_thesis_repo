@@ -1,0 +1,30 @@
+# Settings for the H2 trajectory and H2 loss figures.
+#
+# All paths are relative to the repository root.
+#
+# The loss definition follows conditional_input_optimization/docs/
+# h2_loss_metrics.md:
+#   absolute loss = H2(start_days) - H2(end_days), in mol
+#   relative loss = absolute loss / H2(start_days) * 100, in percent
+# H2 is 0 at t=0 in all runs, so the start is t=0.6 days.
+
+# The preprocessed RunTable cache. It holds all 55,122 runs.
+cache_dir: conditional_input_optimization/cache/run_table
+# The rock list. The figures show the rocks in this order.
+rock_config: conditional_input_optimization/configs/eda_eight_rocks.yaml
+output_dir: h2_visualizations/figures
+
+feature: H2_g_mol
+start_days: 0.6
+end_days: 180.0
+# A run with H2(start) below this value has almost no H2. Its relative
+# loss has no meaning, so it is left out (h2_loss_metrics.md, step 5).
+min_start_mol: 1.0e-6
+
+# The bands of the trajectory figures: (low, high) percentiles of the runs.
+# The first band is the outer band.
+band_percentiles:
+  - [10, 90]
+  - [25, 75]
+# The whisker ends of the loss box plots.
+whisker_percentiles: [5, 95]

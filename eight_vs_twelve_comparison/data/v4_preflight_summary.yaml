@@ -1,0 +1,136 @@
+version: 1
+archive_dir: My Drive/chemical_thesis_data/newest_usable_data
+sources: [preflight_report.json, preflight_deep_peek.json]
+rocks:
+  - rock: Calcite
+    group: shared_v2_v4
+    matched_runs: 4972
+    matched_runs_kind: confirmed
+    failed_runs: 5028
+    compressed_bytes: 238083765
+    uncompressed_bytes: 944336784
+    minerals: [CALCITE]
+    file_scalars: &common
+      [CA, CH4, CL, CO2, GAS_VOLUME, H2S, HCO3, MG, N2, NA, S(6), TEMPERATURE,
+       WATER_VOLUME]
+    h2_source: yaml_default_1.1843
+  - rock: Dolomite
+    group: shared_v2_v4
+    matched_runs: 5040
+    matched_runs_kind: confirmed
+    failed_runs: 4960
+    compressed_bytes: 248866158
+    uncompressed_bytes: 957228601
+    minerals: [DOLOMITE]
+    file_scalars: *common
+    h2_source: yaml_default_1.1843
+  - rock: Halite
+    group: shared_v2_v4
+    matched_runs: 4324
+    matched_runs_kind: confirmed
+    failed_runs: 5676
+    compressed_bytes: 202120939
+    uncompressed_bytes: 821654761
+    minerals: [HALITE]
+    file_scalars: *common
+    h2_source: yaml_default_1.1843
+  - rock: Trona
+    group: shared_v2_v4
+    matched_runs: 5094
+    matched_runs_kind: confirmed
+    failed_runs: 4906
+    compressed_bytes: 238954914
+    uncompressed_bytes: 967390723
+    minerals: [TRONA]
+    file_scalars: *common
+    h2_source: yaml_default_1.1843
+  - rock: Sandstone
+    group: shared_v2_v4
+    matched_runs: 4016
+    matched_runs_kind: confirmed
+    failed_runs: 5984
+    compressed_bytes: 229974326
+    uncompressed_bytes: 813349722
+    minerals: [ALBITE, BARITE, CALCITE, HEMATITE, ILLITE, KAOLINITE, PYRITE,
+               QUARTZ]
+    file_scalars: [CA, CH4, CL, CO2, GAS_VOLUME, H2S, HCO3, K, MG, N2, NA,
+                   S(6), TEMPERATURE, WATER_VOLUME]
+    h2_source: yaml_default_1.1843
+  - rock: Quartzite_schist
+    group: shared_v2_v4
+    matched_runs: 7517
+    matched_runs_kind: confirmed
+    failed_runs: 2483
+    compressed_bytes: 307544868
+    uncompressed_bytes: 1258094106
+    minerals: [ALBITE, ANDALUSITE, HEMATITE, MUSCOVITE, PARAGONITE, PYRITE,
+               QUARTZ]
+    file_scalars: &schist
+      [AL, CA, CH4, CL, CO2, FE(2), GAS_VOLUME, H2S, K, MG, MN, N2, NA, SI,
+       SO4, TEMPERATURE, WATER_VOLUME]
+    h2_source: yaml_default_1.1843
+  - rock: Mica_schist
+    group: shared_v2_v4
+    matched_runs: 7885
+    matched_runs_kind: confirmed
+    failed_runs: 2115
+    compressed_bytes: 340674174
+    uncompressed_bytes: 1365107137
+    minerals: [ALBITE, ANDALUSITE, HEMATITE, MONTMOR_CA, MONTMOR_NA,
+               MUSCOVITE, PYRITE, QUARTZ]
+    file_scalars: *schist
+    h2_source: yaml_default_1.1843
+  - rock: Mica_carbonate_schist
+    group: shared_v2_v4
+    matched_runs: 7840
+    matched_runs_kind: confirmed
+    failed_runs: 2160
+    compressed_bytes: 357375348
+    uncompressed_bytes: 1357349534
+    minerals: [DOLOMITE, EPIDOTE, HEMATITE, MONTMOR_CA, MONTMOR_NA,
+               MUSCOVITE, PYRITE, QUARTZ]
+    file_scalars: *schist
+    h2_source: yaml_default_1.1843
+  - rock: Beypazari
+    group: new_v4_field
+    matched_runs: 9965
+    matched_runs_kind: estimated_from_txt_count
+    failed_runs: 35
+    compressed_bytes: 594615527
+    uncompressed_bytes: 2292061509
+    minerals: [ILLITE, NORTHUPITE, QUARTZ, SEARLESITE, SHORTITE, TRONA]
+    file_scalars: &gas
+      [CH4, CO2, GAS_VOLUME, H2, H2S, N2, TEMPERATURE, WATER_VOLUME]
+    h2_source: input_file_2.0
+  - rock: Haymana
+    group: new_v4_field
+    matched_runs: 9804
+    matched_runs_kind: estimated_from_txt_count
+    failed_runs: 196
+    compressed_bytes: 770015463
+    uncompressed_bytes: 2716526580
+    minerals: [ALBITE, CALCITE, CHLORITE, KFELDSPAR, MONTMORILLONITE, QUARTZ]
+    file_scalars: &field
+      [CA, CH4, CO2, GAS_VOLUME, H2, H2S, HCO3, MG, N2, NA, S(6), TEMPERATURE,
+       WATER_VOLUME]
+    h2_source: input_file_2.0
+  - rock: Midyat
+    group: new_v4_field
+    matched_runs: 9383
+    matched_runs_kind: estimated_from_txt_count
+    failed_runs: 617
+    compressed_bytes: 505709437
+    uncompressed_bytes: 1943873098
+    minerals: [CALCITE, ILLITE]
+    file_scalars: *field
+    h2_source: input_file_2.0
+  - rock: Tuz_golu
+    group: new_v4_field
+    matched_runs: 9980
+    matched_runs_kind: estimated_from_txt_count
+    failed_runs: 20
+    compressed_bytes: 443059663
+    uncompressed_bytes: 2121653243
+    minerals: [ANHYDRITE, CALCITE, HALITE]
+    file_scalars: *gas
+    h2_source: input_file_2.0

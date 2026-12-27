@@ -24,10 +24,16 @@ def main() -> None:
         "--sample-runs", type=_limit, default=25, metavar="N|all"
     )
     parser.add_argument("--expected-count", type=int, default=12)
+    parser.add_argument("--schema", choices=("v2", "v4"), default="v2")
     args = parser.parse_args()
     try:
         request = contracts.PreflightRequest(
             archive_dir=args.archive_dir,
+            reference_contract=(
+                contracts.v4_twelve_rock_contract()
+                if args.schema == "v4"
+                else contracts.v2_reference_contract()
+            ),
             expected_archive_count=args.expected_count,
             sample_runs_per_archive=args.sample_runs,
         )

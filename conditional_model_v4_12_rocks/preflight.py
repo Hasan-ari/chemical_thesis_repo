@@ -55,39 +55,70 @@ def _members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     ]
 
 
+class _LayoutError(ValueError):
+    """Indicate that the ZIP does not contain one dataset root."""
+
+
 class _Runs:
     """Index run IDs for one candidate dataset root."""
 
     def __init__(self, root: str) -> None:
         self.root = root
-        self.inputs: set[str] = set()
-        self.outputs: set[str] = set()
-        self.failed: set[str] = set()
+        self.inputs: dict[str, str] = {}
+        self.outputs: dict[str, str] = {}
+        self.failed: dict[str, str] = {}
 
 
-def _inventory(members: list[zipfile.ZipInfo]) -> list[_Runs]:
-    """Find all run roots in O(N) time and space for N files."""
+def dataset_root(members: list[zipfile.ZipInfo]) -> _Runs:
+    """Find one dataset in O(N) time and space for N ZIP members.
+
+    Args:
+        members: All ZIP entries, including empty directories.
+
+    Returns:
+        The root prefix and run paths for each role.
+
+    Raises:
+        ValueError: The layout is ambiguous or a run ID occurs twice.
+    """
     roots: dict[str, _Runs] = {}
     for info in members:
-        parent, _, name = info.filename.rpartition("/")
-        prefix, slash, folder = parent.rpartition("/")
-        root = prefix + slash
-        if folder not in {"input", "output", "failed"}:
+        path = pathlib.PurePosixPath(info.filename)
+        if "__MACOSX" in path.parts or path.name == ".DS_Store":
             continue
-        suffix = "_Output.txt" if folder == "output" else "_Input.txt"
-        if not name.endswith(suffix) or name == suffix:
+        folder = path if info.is_dir() else path.parent
+        if folder.name not in {"input", "output", "failed"}:
             continue
+        prefix = folder.parent.as_posix()
+        root = "" if prefix == "." else prefix + "/"
         if root not in roots:
             roots[root] = _Runs(root)
-        runs = roots[root]
-        run = name.removesuffix(suffix)
-        if folder == "failed":
-            runs.failed.add(run)
-        elif folder == "input":
-            runs.inputs.add(run)
-        else:
-            runs.outputs.add(run)
-    return list(roots.values())
+        if not info.is_dir():
+            _index_run(roots[root], folder.name, info.filename)
+    if len(roots) != 1:
+        names = ", ".join(root or "./" for root in roots) or "none"
+        raise _LayoutError(f"Expected one dataset root. Found roots: {names}.")
+    runs = next(iter(roots.values()))
+    if not runs.inputs or not runs.outputs:
+        raise _LayoutError(f"Invalid dataset root: {runs.root or './'}")
+    return runs
+
+
+def _index_run(runs: _Runs, folder: str, path: str) -> None:
+    """Index a file name of length L in O(L) time and space."""
+    name = path.rsplit("/", 1)[-1]
+    suffix = "_output.txt" if folder == "output" else "_input.txt"
+    if not name.lower().endswith(suffix) or len(name) == len(suffix):
+        return
+    paths = {
+        "failed": runs.failed,
+        "input": runs.inputs,
+        "output": runs.outputs,
+    }[folder]
+    run = name[: -len(suffix)]
+    if run in paths:
+        raise ValueError(f"Duplicate run ID {run!r} in {runs.root}{folder}.")
+    paths[run] = path
 
 
 def _statements(raw: bytes) -> Iterator[tuple[str, list[str]]]:
@@ -361,16 +392,13 @@ class _Inventory:
             if info.filename.lower().endswith(".phr")
             for finding in _phr_findings(archive, info)
         )
-        roots = _inventory(members)
-        if len(roots) != 1 or not roots[0].inputs or not roots[0].outputs:
-            names = ", ".join(r.root or "./" for r in roots) or "none"
-            self.warnings.append(
-                f"Expected one input and output root. Found roots: {names}."
-            )
+        try:
+            self.runs = dataset_root(archive.infolist())
+        except _LayoutError as error:
+            self.warnings.append(str(error))
             return
         self.layout = "phreeqc_txt_dirs"
-        self.runs = roots[0]
-        self.matched = self.runs.inputs & self.runs.outputs
+        self.matched = self.runs.inputs.keys() & self.runs.outputs.keys()
         if not self.matched:
             self.warnings.append("No matching input and output files.")
 
@@ -393,9 +421,11 @@ def _result(
         extension_counts=index.extensions,
         matched_runs=len(index.matched),
         failed_runs=len(runs.failed),
-        missing_input_runs=len(runs.outputs - runs.inputs),
-        missing_output_runs=len(runs.inputs - runs.outputs),
-        failed_overlap_runs=len((runs.inputs | runs.outputs) & runs.failed),
+        missing_input_runs=len(runs.outputs.keys() - runs.inputs.keys()),
+        missing_output_runs=len(runs.inputs.keys() - runs.outputs.keys()),
+        failed_overlap_runs=len(
+            (runs.inputs.keys() | runs.outputs.keys()) & runs.failed.keys()
+        ),
         phr_unit_findings=index.findings,
         sampled_runs=count,
         input_keys=tuple(sorted(sample.keys)),
@@ -430,10 +460,9 @@ def _audit(
         with zipfile.ZipFile(path) as archive:
             index.scan(archive)
             selected = _sample(index.matched, request.sample_runs_per_archive)
-            root = index.runs.root
             for run in selected:
-                sample.read_input(archive, f"{root}input/{run}_Input.txt")
-                sample.read_output(archive, f"{root}output/{run}_Output.txt")
+                sample.read_input(archive, index.runs.inputs[run])
+                sample.read_output(archive, index.runs.outputs[run])
     except (
         zipfile.BadZipFile,
         NotImplementedError,
@@ -499,7 +528,7 @@ def run_preflight(
         Archive results and differences from the reference.
 
     Raises:
-        ValueError: Two archives identify the same rock or a name is empty.
+        ValueError: An archive name or a run ID is ambiguous.
     """
     paths = _discover(request.archive_dir)
     expected = request.expected_archive_count
@@ -518,6 +547,7 @@ def run_preflight(
         total_uncompressed_bytes=sum(a.uncompressed_bytes for a in archives),
         archives=archives,
         contract_summary=_summary(archives),
+        reference_schema=request.reference_contract.schema_version,
     )
 
 

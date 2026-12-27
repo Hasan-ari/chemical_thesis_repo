@@ -218,9 +218,12 @@ class PreflightReport:
     total_uncompressed_bytes: int
     archives: tuple[RockArchiveAudit, ...]
     contract_summary: ContractDiffSummary
+    reference_schema: str = "v2"
 
     def __post_init__(self) -> None:
         """Check the totals in O(A) time and O(1) space for A archives."""
+        if not self.reference_schema.strip():
+            raise ValueError("Specify a reference schema.")
         if not self.archive_dir.strip() or self.total_archives != len(
             self.archives
         ):
@@ -248,3 +251,114 @@ def report_to_json(report: PreflightReport) -> str:
     return (
         json.dumps(dataclasses.asdict(report), indent=2, allow_nan=False) + "\n"
     )
+
+
+_V4_SCALARS = (
+    "TEMPERATURE",
+    "WATER_VOLUME",
+    "GAS_VOLUME",
+    "HCO3",
+    "SO4",
+    "S(6)",
+    "NA",
+    "MG",
+    "CL",
+    "CA",
+    "H2",
+    "CH4",
+    "CO2",
+    "N2",
+    "H2S",
+    "K",
+    "MN",
+    "FE(2)",
+    "SI",
+    "AL",
+)
+_V4_OPTIONAL_SCALARS = frozenset(
+    [
+        "HCO3",
+        "SO4",
+        "S(6)",
+        "NA",
+        "MG",
+        "CL",
+        "CA",
+        "K",
+        "MN",
+        "FE(2)",
+        "SI",
+        "AL",
+    ]
+)
+_V4_MINERALS = (
+    "ALBITE",
+    "ANDALUSITE",
+    "ANHYDRITE",
+    "BARITE",
+    "CALCITE",
+    "CHLORITE",
+    "DOLOMITE",
+    "EPIDOTE",
+    "HALITE",
+    "HEMATITE",
+    "ILLITE",
+    "KAOLINITE",
+    "KFELDSPAR",
+    "MONTMORILLONITE",
+    "MONTMOR_CA",
+    "MONTMOR_NA",
+    "MUSCOVITE",
+    "NORTHUPITE",
+    "PARAGONITE",
+    "PYRITE",
+    "QUARTZ",
+    "SEARLESITE",
+    "SHORTITE",
+    "TRONA",
+)
+
+
+def v4_twelve_rock_contract() -> DataContract:
+    """Build the twelve-rock contract with the Factory pattern.
+
+    Returns:
+        The v4 conditions and shared v1 outputs. Time and space are O(F)
+        for F features.
+    """
+    return DataContract(
+        scalar_features=_V4_SCALARS,
+        optional_scalars=_V4_OPTIONAL_SCALARS,
+        mineral_vocab=_V4_MINERALS,
+        output_features=data.OUTPUT_FEATURES,
+        log_output_features=data.LOG_OUTPUT_FEATURES,
+        schema_version="v4_12_rocks",
+    )
+
+
+def mineral_condition_features(contract: DataContract) -> tuple[str, ...]:
+    """List moles before areas in O(M) time and space for M minerals.
+
+    Args:
+        contract: The mineral order for the model.
+
+    Returns:
+        Two blocks of M names each.
+    """
+    return tuple(
+        f"{name}_{suffix}"
+        for suffix in ("MOLES", "AREA")
+        for name in contract.mineral_vocab
+    )
+
+
+def condition_features(contract: DataContract) -> tuple[str, ...]:
+    """List F static conditions in O(F) time and space.
+
+    Args:
+        contract: The scalar and mineral order for the model.
+
+    Returns:
+        The feature names without time or rock labels.
+    """
+    return contract.scalar_features + mineral_condition_features(contract)

@@ -574,3 +574,55 @@ def test_colab_notebook() -> None:
     assert "chemical_thesis_data/newest_usable_data" in code
     assert "chemical_thesis_repo/preflight/preflight_report.json" in code
     assert "conditional_model_v4_12_rocks.cli.preflight" in code
+
+
+def test_lowercase_and_padded_members(tmp_path: pathlib.Path) -> None:
+    files = {
+        path.lower(): value
+        for run in ("10", "1", "00001")
+        for path, value in _pair(run, f"{{ID_{run}}} 1").items()
+    }
+    _archive(tmp_path / "haymana.zip", files)
+    (audit,) = _audit(tmp_path, 1).archives
+    assert audit.matched_runs == 3
+    assert audit.input_keys == ("ID_00001",)
+    assert audit.n_timesteps == 3
+
+
+@pytest.mark.parametrize("role", ["input", "output", "failed"])
+def test_duplicate_case_variant(tmp_path: pathlib.Path, role: str) -> None:
+    files = _pair("00001") | {"failed/00002_Input.txt": _INPUT}
+    run = "00002" if role == "failed" else "00001"
+    suffix = "output" if role == "output" else "input"
+    files[f"{role}/{run}_{suffix}.txt"] = _INPUT
+    _archive(tmp_path / "midyat.zip", files)
+    with pytest.raises(ValueError, match=run):
+        _audit(tmp_path)
+
+
+def test_cli_v4_schema(tmp_path: pathlib.Path) -> None:
+    _archive(tmp_path / "a.zip", _pair(values=_INPUT + "{CHLORITE_AREA} 1"))
+    output = tmp_path / "report.json"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "conditional_model_v4_12_rocks.cli.preflight",
+            "--archive-dir",
+            str(tmp_path),
+            "--output-json",
+            str(output),
+            "--expected-count",
+            "1",
+            "--schema",
+            "v4",
+        ],
+        check=True,
+    )
+    payload = json.loads(output.read_text())
+    assert not payload["archives"][0]["unknown_minerals"]
+    assert payload["reference_schema"] == "v4_12_rocks"
+    report = _audit(tmp_path)
+    assert report.reference_schema == "v2"
+    with pytest.raises(ValueError):
+        dataclasses.replace(report, reference_schema=" ")

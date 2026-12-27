@@ -184,6 +184,7 @@ def test_training_notebook() -> None:
         assert not cell["outputs"] and cell["execution_count"] is None
         ast.parse("".join(cell["source"]))
     assert "--deep" in "".join(cells[4]["source"])
+    assert "/runs/v4_12_rocks" in "".join(cells[1]["source"])
     assert "--existing-folds-dir" in "".join(cells[6]["source"])
     assert "load_stage_comparisons" in "".join(cells[7]["source"])
     assert "bundle_sha256" in "".join(cells[7]["source"])

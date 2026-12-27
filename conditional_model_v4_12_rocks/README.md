@@ -34,8 +34,9 @@ The ZIP files stay on Drive.
 6. Open the directory from the final Drive copy message.
 
 The notebook copies each complete run to
-`My Drive/chemical_thesis_repo/runs`. It also copies `summary.csv` and
-`registry.sqlite`. Use one session at a time for this directory.
+`My Drive/chemical_thesis_repo/runs/v4_12_rocks`. It also copies
+`summary.csv` and `registry.sqlite`. Use one session at a time for this
+directory.
 
 To train a subset, set `HELD_OUT_ROCKS = ["Calcite", "Haymana"]`.
 The summary includes only the selected rocks. Select all rocks on the
